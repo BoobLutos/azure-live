@@ -5,3 +5,7 @@
 *.tfvars.json
 crash.log
 drift-report.md
+plan.json
+opa-input.json
+opa-eval.json
+opa-violations.json
