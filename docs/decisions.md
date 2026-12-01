@@ -119,3 +119,10 @@ speculative plan comes first). HCP run triggers are off for the same reason:
 a triggered run would skip that gate, and `hcp-runs` already orders the runs.
 Bootstrap keeps both features behind switches (`hcp_policy_set_enabled`,
 `run_triggers_enabled`).
+
+## 15. One HCP token shared by the pilot and azure-live
+
+The free tier has only the owners team, with a single token (creating another
+revokes the first). `azure-live` therefore reuses the pilot's owners token.
+When rotating it, update the pilot repo's secret and `azure-live`'s
+`TFE_TOKEN` Actions and Dependabot secrets together.

@@ -3,6 +3,12 @@
 
 # Registered at apply only (POST action); the Reader plan identity never needs
 # register permission. Same pattern as the AVM subscription-vending module.
+locals {
+  # First day of the current month, from the plan's timestamp (known at plan
+  # time). ignore_changes on time_period keeps it fixed after creation.
+  budget_start_date = coalesce(var.budget_start_date, formatdate("YYYY-MM-01'T'00:00:00'Z'", plantimestamp()))
+}
+
 resource "azapi_resource_action" "resource_provider" {
   for_each = var.resource_providers
 
@@ -28,7 +34,7 @@ resource "azurerm_consumption_budget_subscription" "monthly" {
   time_grain      = "Monthly"
 
   time_period {
-    start_date = var.budget_start_date
+    start_date = local.budget_start_date
   }
 
   dynamic "notification" {
@@ -49,7 +55,7 @@ resource "azurerm_consumption_budget_subscription" "monthly" {
   }
 
   lifecycle {
-    ignore_changes = [time_period] # Azure normalises the date format
+    ignore_changes = [time_period] # set once at creation; Azure also normalises the format
   }
 
   depends_on = [azapi_resource_action.resource_provider]
