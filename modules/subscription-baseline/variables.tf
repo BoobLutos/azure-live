@@ -46,9 +46,9 @@ variable "budget_amount" {
 }
 
 variable "budget_start_date" {
-  description = "First month of the budget (first day of a month, RFC 3339)."
+  description = "First month of the budget (first day of a month, RFC 3339). Default: the month the budget is created in; Azure rejects a monthly budget that starts in an earlier month."
   type        = string
-  default     = "2026-11-01T00:00:00Z"
+  default     = null
 }
 
 variable "log_analytics_workspace_id" {
