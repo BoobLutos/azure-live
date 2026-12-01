@@ -100,3 +100,22 @@ link behind `vcs_driven`, so switching back is one variable.
 Trade-off: GitHub Actions now holds an HCP token (owners team token; the free
 tier has no narrower team). It is a repository and Dependabot secret, never
 exposed to forks.
+
+## 13. The landing zone moved into the `zimba` organization
+
+Recreating `azure_moln` was refused (free-tier limit on organizations created
+per user, deleted ones included), so the landing zone became a second project
+in `zimba`, next to the Linode pilot. Before deleting `azure_moln`, every
+workspace state was backed up and the Entra federated credentials were
+removed, because the trust matches on the organization *name*, which becomes
+free on deletion. Bootstrap then recreated the trust for `zimba`.
+
+## 14. OPA guardrails enforced in GitHub Actions, not as an HCP policy set
+
+The free tier allows one mandatory policy per organization and the pilot
+already uses it. `hcp-runs` therefore downloads HCP's plan JSON and evaluates
+`guardrails.rego` itself: on pull requests, and before every real run (a gated
+speculative plan comes first). HCP run triggers are off for the same reason:
+a triggered run would skip that gate, and `hcp-runs` already orders the runs.
+Bootstrap keeps both features behind switches (`hcp_policy_set_enabled`,
+`run_triggers_enabled`).

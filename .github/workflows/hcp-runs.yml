@@ -3,11 +3,15 @@ name: hcp-runs
 # GitHub Actions uploads the configuration to HCP Terraform (API-driven
 # workspaces) instead of HCP pulling it from GitHub.
 #
-# Pull request -> speculative plan in every affected workspace, summary comment
-#                 on the PR, one required check: "hcp-plans".
-# Push to main -> configuration upload + run in every affected workspace, in
-#                 apply order. Dev applies automatically; platform and prod wait
-#                 for Confirm & apply in HCP, exactly as before.
+# Pull request -> speculative plan in every affected workspace, OPA guardrails
+#                 on the real plan JSON, summary comment on the PR, one
+#                 required check: "hcp-plans".
+# Push to main -> per affected workspace, in apply order: a gated speculative
+#                 plan (OPA must pass), then the real upload + run. Dev applies
+#                 automatically; platform and prod wait for Confirm & apply.
+#
+# The OPA guardrails run here, not as an HCP policy set, because the free
+# tier's single mandatory policy in this organization belongs to the pilot.
 # Manual       -> the same for named workspaces (or "all"), e.g. after a fix.
 #
 # Built on HashiCorp's tfc-workflows-github actions.
@@ -92,20 +96,37 @@ jobs:
         with:
           plan: ${{ steps.run.outputs.plan_id }}
 
+      - uses: open-policy-agent/setup-opa@v2
+        with:
+          version: latest
+
+      - name: OPA guardrails on the plan
+        id: opa
+        if: steps.run.outputs.run_status == 'planned_and_finished'
+        continue-on-error: true # report in the comment first, fail below
+        run: bash scripts/opa-check-plan.sh "${{ steps.run.outputs.plan_id }}"
+
       - uses: actions/github-script@v7
         continue-on-error: true # Dependabot PRs get a read-only token; the check below still decides
         env:
           WORKSPACE: ${{ matrix.workspace }}
           RUN_STATUS: ${{ steps.run.outputs.run_status }}
           RUN_LINK: ${{ steps.run.outputs.run_link }}
+          OPA: ${{ steps.opa.outcome }}
           ADD: ${{ steps.plan-output.outputs.add }}
           CHANGE: ${{ steps.plan-output.outputs.change }}
           DESTROY: ${{ steps.plan-output.outputs.destroy }}
         with:
           script: |
-            const { WORKSPACE, RUN_STATUS, RUN_LINK, ADD, CHANGE, DESTROY } = process.env;
+            const fs = require('fs');
+            const { WORKSPACE, RUN_STATUS, RUN_LINK, ADD, CHANGE, DESTROY, OPA } = process.env;
             const marker = `<!-- hcp-plan:${WORKSPACE} -->`;
-            const ok = RUN_STATUS === 'planned_and_finished';
+            let violations = [];
+            try { violations = JSON.parse(fs.readFileSync('opa-violations.json', 'utf8')); } catch (e) {}
+            const ok = RUN_STATUS === 'planned_and_finished' && OPA === 'success';
+            const opaLine = OPA === 'success' ? 'OPA guardrails: passed'
+              : OPA === 'failure' ? `OPA guardrails: **${violations.length} violation(s)**\n` + violations.map(v => `- ${v}`).join('\n')
+              : 'OPA guardrails: not evaluated (no finished plan)';
             const summary = ADD !== '' && ADD !== undefined
               ? `Plan: ${ADD} to add, ${CHANGE} to change, ${DESTROY} to destroy.`
               : 'No plan output.';
@@ -113,6 +134,7 @@ jobs:
               marker,
               `#### ${ok ? '✅' : '❌'} HCP Terraform plan: \`${WORKSPACE}\``,
               '```', summary, '```',
+              opaLine,
               `Run status: \`${RUN_STATUS || 'unknown'}\` · [Open run in HCP Terraform](${RUN_LINK || '#'})`,
             ].join('\n');
             const { owner, repo } = context.repo;
@@ -125,13 +147,14 @@ jobs:
               await github.rest.issues.createComment({ owner, repo, issue_number, body });
             }
 
-      - name: Fail unless the plan finished (includes the OPA policy check)
-        if: steps.run.outputs.run_status != 'planned_and_finished'
+      - name: Fail unless the plan finished and passed the guardrails
+        if: steps.run.outputs.run_status != 'planned_and_finished' || steps.opa.outcome != 'success'
         env:
           RUN_STATUS: ${{ steps.run.outputs.run_status }}
           RUN_LINK: ${{ steps.run.outputs.run_link }}
+          OPA: ${{ steps.opa.outcome }}
         run: |
-          echo "::error::Run status '${RUN_STATUS}': ${RUN_LINK}"
+          echo "::error::Run status '${RUN_STATUS}', OPA '${OPA}': ${RUN_LINK}"
           exit 1
 
   # Single required status check, whether 0 or 7 workspaces were affected.
@@ -160,6 +183,30 @@ jobs:
         workspace: ${{ fromJSON(needs.affected.outputs.workspaces) }}
     steps:
       - uses: actions/checkout@v5
+
+      # Gate: the same code as a speculative plan must pass the OPA guardrails
+      # before anything that can apply is created (dev applies automatically).
+      - uses: hashicorp/tfc-workflows-github/actions/upload-configuration@v1.3.2
+        id: gate-upload
+        with:
+          workspace: ${{ matrix.workspace }}
+          directory: ./
+          speculative: true
+
+      - uses: hashicorp/tfc-workflows-github/actions/create-run@v1.3.2
+        id: gate-run
+        with:
+          workspace: ${{ matrix.workspace }}
+          configuration_version: ${{ steps.gate-upload.outputs.configuration_version_id }}
+          plan_only: true
+          message: "Guardrail check ${{ github.sha }}"
+
+      - uses: open-policy-agent/setup-opa@v2
+        with:
+          version: latest
+
+      - name: OPA guardrails gate
+        run: bash scripts/opa-check-plan.sh "${{ steps.gate-run.outputs.plan_id }}"
 
       - uses: hashicorp/tfc-workflows-github/actions/upload-configuration@v1.3.2
         id: upload

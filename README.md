@@ -24,12 +24,13 @@ governance → management → connectivity → {dev, prod} baseline → network.
 2. GitHub Actions `pr-checks`: `terraform` (fmt, validate, tflint), `policy-tests`
    (OPA unit tests), `secrets` (gitleaks).
 3. GitHub Actions `hcp-runs` uploads the code to every affected HCP workspace
-   as a speculative plan (Reader identity, mandatory `alz-guardrails` policy)
-   and comments each plan on the PR. `hcp-plans` sums them up.
+   as a speculative plan (Reader identity), runs the OPA guardrails against
+   HCP's plan JSON, and comments each result on the PR. `hcp-plans` sums them up.
 4. All four checks are required by the `protect-main` ruleset. Merge with
    squash; history stays linear.
-5. On merge, `hcp-runs` uploads the code again and starts a run in each affected
-   workspace, in apply order. Dev applies automatically; platform and prod wait
+5. On merge, `hcp-runs` repeats the guarded speculative plan for each affected
+   workspace and, only if the guardrails pass, uploads the code and starts the
+   real run, in apply order. Dev applies automatically; platform and prod wait
    for **Confirm & apply** in HCP. Confirm upstream workspaces first
    (management before connectivity before the spokes).
 6. Every night, `drift-check` queues plan-only runs and opens a `drift` issue if
@@ -46,7 +47,7 @@ Why uploads instead of HCP pulling from GitHub: see decision 12.
 | Layer | Where | What it stops |
 |---|---|---|
 | Azure Policy | Azure, at the `alz` management group | Anything, however it's created (portal, CLI, Terraform) |
-| OPA `alz-guardrails` | HCP Terraform, every plan | A Terraform change before it reaches Azure |
+| OPA `guardrails.rego` | GitHub Actions (`hcp-runs`), on HCP's plan JSON, before any run that can apply | A Terraform change before it reaches Azure |
 | OPA unit tests | GitHub Actions | A broken or weakened guardrail before it's merged |
 
 Phase 1 rules: no Firewall, Bastion, gateways, DDoS plan, Application Gateway,
