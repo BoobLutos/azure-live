@@ -1,9 +1,11 @@
-# plat-connectivity: subscription baseline for connectivity. The hub network comes next.
+# plat-connectivity: subscription baseline for connectivity, and the hub
+# network that the dev and prod spokes peer with.
 
 module "conventions" {
   source = "../../modules/platform-conventions"
 
-  management_subscription_id = var.subscription_ids["management"]
+  management_subscription_id   = var.subscription_ids["management"]
+  connectivity_subscription_id = var.subscription_ids["connectivity"]
 }
 
 module "baseline" {
