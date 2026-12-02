@@ -65,5 +65,5 @@ variable "defender_plans" {
 variable "resource_providers" {
   description = "Resource providers registered at apply time (the plan identity is Reader and can't register them)."
   type        = set(string)
-  default     = ["Microsoft.Insights", "Microsoft.Security", "Microsoft.Consumption"]
+  default     = ["Microsoft.Insights", "Microsoft.Security", "Microsoft.Consumption", "Microsoft.Network"]
 }
