@@ -126,3 +126,17 @@ The free tier has only the owners team, with a single token (creating another
 revokes the first). `azure-live` therefore reuses the pilot's owners token.
 When rotating it, update the pilot repo's secret and `azure-live`'s
 `TFE_TOKEN` Actions and Dependabot secrets together.
+
+## 16. Hub and spoke without paid components
+
+The hub holds only a shared subnet and room for a firewall or gateway later;
+peering is hub-to-spoke only, so dev and prod can't reach each other. Subnets
+are declared inline in the virtual network, so each subnet is created together
+with its NSG: `Deny-Subnet-Without-Nsg` (report-only today) would otherwise
+block the moment between creating a subnet and attaching its NSG once it's
+enforced. The spoke workspaces create both peering links; bootstrap gives
+their identities a "Hub Peering Operator" role on the connectivity
+subscription (read networks, manage peerings, nothing else). Network Watcher
+is created explicitly, with tags, in each subscription that has a network,
+because the resource-group tag policy stops Azure from creating
+`NetworkWatcherRG` on its own.
