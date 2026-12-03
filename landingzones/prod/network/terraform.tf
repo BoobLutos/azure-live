@@ -9,5 +9,5 @@ terraform {
   }
 
   # No backend or cloud block: this folder is the working directory of a
-  # VCS-driven HCP Terraform workspace, which supplies state and credentials.
+  # VCS-less, API-driven HCP Terraform workspace (hcp-runs uploads it).
 }

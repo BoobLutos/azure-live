@@ -15,6 +15,7 @@ updates:
   - /landingzones/prod/network
   - /modules/subscription-baseline
   - /modules/platform-conventions
+  - /modules/spoke-network
   schedule:
     interval: weekly
   groups:

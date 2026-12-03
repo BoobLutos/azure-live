@@ -76,6 +76,22 @@ Tenant Root Group
     └── decommissioned
 ```
 
+## Network
+
+Hub and spoke, free tier only: no firewall, gateways, Bastion, NAT gateway or
+public IPs (blocked by policy). Every subnet has its own NSG with an explicit
+`Deny-Internet-Inbound` rule.
+
+| Network | Subscription | Address space | Subnets |
+|---|---|---|---|
+| `vnet-hub-swc` | connectivity | 10.10.0.0/22 | `snet-shared` 10.10.0.0/24 (rest reserved for a firewall or gateway) |
+| `vnet-dev-swc` | lz_dev | 10.20.0.0/20 | `snet-workload` 10.20.0.0/24, `snet-aks` 10.20.4.0/22 (Phase 3) |
+| `vnet-prod-swc` | lz_prod | 10.30.0.0/20 | `snet-workload` 10.30.0.0/24, `snet-aks` 10.30.4.0/22 (Phase 3) |
+
+Each spoke peers with the hub in both directions (`modules/spoke-network`);
+dev and prod are not peered with each other. Each subscription with a network
+has its own tagged Network Watcher.
+
 ## Every subscription's baseline
 
 `modules/subscription-baseline` gives each subscription a monthly budget (alerts
@@ -111,7 +127,7 @@ PRs, a Dependabot secret), used by `hcp-runs` and the drift check.
 
 ```
 platform/ landingzones/   workspace folders (one per HCP workspace)
-modules/                  local modules shared by the workspaces
+modules/                  local modules: platform-conventions, subscription-baseline, spoke-network
 lib/                      ALZ library overrides (archetypes, policy assignments)
 policies/opa/             guardrails.rego + unit tests
 scripts/                  ruleset and drift-check helpers

@@ -1,10 +1,37 @@
-# lz-dev-network: dev spoke virtual network and peering to the hub.
-#
-# Heartbeat only: no resources yet. Proves the workspace signs in to Azure and
-# targets the subscription it should.
+# lz-dev-network: the dev spoke, peered to the hub. No dev<->prod peering:
+# the environments stay isolated from each other.
 
-locals {
-  subscription_key = "lz_dev"
+module "conventions" {
+  source = "../../../modules/platform-conventions"
+
+  management_subscription_id   = var.subscription_ids["management"]
+  connectivity_subscription_id = var.subscription_ids["connectivity"]
 }
 
-data "azurerm_client_config" "current" {}
+module "spoke" {
+  source = "../../../modules/spoke-network"
+
+  providers = {
+    azurerm     = azurerm
+    azurerm.hub = azurerm.hub
+  }
+
+  name           = "dev"
+  location       = module.conventions.location
+  location_short = module.conventions.location_short
+  address_space  = ["10.20.0.0/20"]
+  subnets = {
+    snet-workload = "10.20.0.0/24"
+    snet-aks      = "10.20.4.0/22" # reserved for AKS in Phase 3; nothing deployed yet
+  }
+
+  hub_vnet_id             = module.conventions.hub_vnet_id
+  hub_resource_group_name = module.conventions.hub_resource_group_name
+  hub_vnet_name           = module.conventions.hub_vnet_name
+
+  tags = {
+    env   = "dev"
+    owner = "platform"
+    phase = "1-landing-zone"
+  }
+}
