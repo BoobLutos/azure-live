@@ -140,3 +140,19 @@ subscription (read networks, manage peerings, nothing else). Network Watcher
 is created explicitly, with tags, in each subscription that has a network,
 because the resource-group tag policy stops Azure from creating
 `NetworkWatcherRG` on its own.
+
+## 17. Budgets are in the billing currency (SEK)
+
+`azurerm_consumption_budget_subscription` takes a bare number in the
+account's billing currency, which is SEK here, not USD. The first budgets
+(2/5/10) were meant as dollars and fired at about 1 kr of spend. They are now
+20 kr for management, connectivity and sandbox, 50 kr for dev and 100 kr for
+prod, roughly the intended USD amounts.
+
+The first real charge was the Azure Copilot Observability Agent ("Azure
+Monitor Observability Agent", billed in Azure Agent Credits since July 2026),
+not log ingestion. A KQL query pasted into the Logs blade without switching
+to KQL mode went to the agent's natural-language chat, which is billable.
+Run queries in KQL mode (or with `az monitor log-analytics query`), don't use
+the Observability Agent button or "Investigate" on alerts, and keep
+autonomous agent operations off.

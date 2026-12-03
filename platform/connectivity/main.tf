@@ -19,7 +19,7 @@ module "baseline" {
     phase = "1-landing-zone"
   }
   alert_email   = var.alert_email
-  budget_amount = 2
+  budget_amount = 20
 
   # Central workspace in the management subscription. Bootstrap grants this
   # workspace's identity the narrow "Log Analytics Workspace Linker" role on it.
