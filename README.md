@@ -97,7 +97,8 @@ has its own tagged Network Watcher.
 `modules/subscription-baseline` gives each subscription a monthly budget (alerts
 at 50/80/100% actual and 100% forecast), activity-log export to the central Log
 Analytics workspace, a Service Health alert, and Defender for Cloud plans pinned
-to Free. Budgets: management, connectivity and sandbox 2, dev 5, prod 10.
+to Free. Budgets (in the billing currency, SEK): management, connectivity and
+sandbox 20 kr, dev 50 kr, prod 100 kr.
 
 | Subscription | Applied by |
 |---|---|

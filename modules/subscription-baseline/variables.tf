@@ -36,7 +36,7 @@ variable "alert_email" {
 }
 
 variable "budget_amount" {
-  description = "Monthly budget in the billing currency."
+  description = "Monthly budget in the billing currency (SEK for this account), not USD."
   type        = number
 
   validation {

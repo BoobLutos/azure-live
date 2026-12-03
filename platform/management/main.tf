@@ -50,7 +50,7 @@ module "baseline_management" {
   subscription_id            = var.subscription_ids["management"]
   tags                       = local.platform_tags
   alert_email                = var.alert_email
-  budget_amount              = 2
+  budget_amount              = 20
   log_analytics_workspace_id = azurerm_log_analytics_workspace.central.id
 }
 
@@ -66,9 +66,6 @@ module "baseline_sandbox" {
   subscription_id            = var.subscription_ids["sandbox"]
   tags                       = merge(local.platform_tags, { env = "sandbox" })
   alert_email                = var.alert_email
-  budget_amount              = 2
+  budget_amount              = 20
   log_analytics_workspace_id = azurerm_log_analytics_workspace.central.id
 }
-
-# Check that activity-log ingestion stays free (run in the workspace's Logs):
-#   AzureActivity | summarize GB = sum(_BilledSize) / 1e9 by SubscriptionId, _IsBillable
