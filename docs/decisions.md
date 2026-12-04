@@ -200,5 +200,9 @@ each subscription, which is audit-only:
   whoever creates a management group. A real organization would use member
   accounts with PIM; narrowing the governance identity is a later hardening
   step.
-- **To fix:** a Defender security contact and high-severity alert emails, and
-  Network Watcher placement (the benchmark looks for it in `NetworkWatcherRG`).
+- **Fixed in the next pull request:** a Defender security contact per
+  subscription (the alert address, plus owners, for high-severity alerts),
+  and Network Watcher moved to `NetworkWatcherRG` / `NetworkWatcher_<region>`,
+  the only place the benchmark rule looks. This replaces decision 16's
+  placement in the network resource group; the reason for creating it
+  explicitly (Require-RG-Tags) still holds.

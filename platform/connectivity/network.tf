@@ -55,12 +55,20 @@ resource "azurerm_virtual_network" "hub" {
   }
 }
 
-# Azure would normally create NetworkWatcherRG automatically, but the
-# Require-RG-Tags policy blocks an untagged resource group, so it is created here.
+# Network Watcher lives where Azure itself would put it (NetworkWatcherRG,
+# NetworkWatcher_<region>), because the Defender benchmark rule "Network
+# Watcher should be enabled" looks only there. Azure can't create that group
+# itself here: Require-RG-Tags blocks an untagged resource group.
+resource "azurerm_resource_group" "network_watcher" {
+  name     = "NetworkWatcherRG"
+  location = module.conventions.location
+  tags     = local.hub_tags
+}
+
 resource "azurerm_network_watcher" "this" {
-  name                = "nw-conn-${module.conventions.location_short}"
-  location            = azurerm_resource_group.network.location
-  resource_group_name = azurerm_resource_group.network.name
+  name                = "NetworkWatcher_${module.conventions.location}"
+  location            = azurerm_resource_group.network_watcher.location
+  resource_group_name = azurerm_resource_group.network_watcher.name
   tags                = local.hub_tags
 
   depends_on = [module.baseline]
