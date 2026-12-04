@@ -156,3 +156,49 @@ to KQL mode went to the agent's natural-language chat, which is billable.
 Run queries in KQL mode (or with `az monitor log-analytics query`), don't use
 the Observability Agent button or "Investigate" on alerts, and keep
 autonomous agent operations off.
+
+## 18. Enforcing the ALZ policies in waves
+
+A compliance snapshot at the start of Phase 2 showed that none of the 18
+report-only ALZ assignments flagged a single resource. Wave 1 therefore
+enforces the 11 that don't depend on later design choices:
+
+| Scope | Now enforced |
+|---|---|
+| alz | Deny-Classic-Resources, Deny-UnmanagedDisk, Audit-ResourceRGLocation, Audit-UnusedResources |
+| identity | Deny-MgmtPorts-Internet, Deny-Public-IP, Deny-Subnet-Without-Nsg |
+| landingzones | Deny-IP-forwarding, Deny-MgmtPorts-Internet, Deny-Subnet-Without-Nsg, Deny-Storage-http |
+| sandbox | Enforce-ALZ-Sandbox |
+| decommissioned | Enforce-ALZ-Decomm |
+
+(The two Audit assignments only report; enforcing them changes nothing
+visible but removes the "report-only" exception.)
+
+The seven that stay report-only are the AKS, Key Vault and corp
+public-endpoint guardrails. "Compliant" there only means no AKS cluster,
+registry or vault exists yet, so they are decided together with the Phase 3
+cluster design: enforcing Deny-Public-Endpoints, for example, means a private
+cluster and private endpoints.
+
+All the remaining non-compliance comes from Defender for Cloud's own
+`SecurityCenterBuiltIn` (Microsoft cloud security benchmark) assignment on
+each subscription, which is audit-only:
+
+- **Paid features, accepted:** Defender plans (servers, storage, SQL,
+  containers, App Service, Key Vault, APIs, CSPM, …) and DDoS Network
+  Protection stay off for cost; see the Free pinning in the subscription
+  baseline.
+- **Custom RBAC roles, accepted:** the two flagged roles are this project's
+  deliberately narrow "Log Analytics Workspace Linker" and "Hub Peering
+  Operator".
+- **Owner and external-account checks, accepted:** each subscription has two
+  owners: the personal Microsoft account that owns this free-account tenant
+  (it appears as an external `#EXT#` user, which trips the external-account
+  rules) and the governance identity, Owner at `alz` so that it can grant
+  roles to policy managed identities. The governance identity also holds
+  Owner on each child management group, which Azure grants automatically to
+  whoever creates a management group. A real organization would use member
+  accounts with PIM; narrowing the governance identity is a later hardening
+  step.
+- **To fix:** a Defender security contact and high-severity alert emails, and
+  Network Watcher placement (the benchmark looks for it in `NetworkWatcherRG`).

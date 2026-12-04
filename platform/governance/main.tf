@@ -7,19 +7,21 @@
 locals {
   location = "swedencentral"
 
-  # Upstream ALZ assignments start report-only (DoNotEnforce): they evaluate and
+  # Upstream ALZ assignments started report-only (DoNotEnforce): they evaluate and
   # report compliance but block nothing. Remove a name from this map in a pull
   # request to start enforcing it. Our own guardrails (Enforce-Locations,
   # Enforce-RG-Locations, Deny-Costly-Resources, Require-RG-Tags) are not listed,
   # so they are enforced from day one.
+  #
+  # Phase 2 wave 1 (decision 18) enforced every assignment that flagged nothing
+  # and doesn't depend on the AKS design. What remains waits for Phase 3:
+  #   - AKS and Key Vault guardrails, decided together with the cluster design.
+  #   - corp's public-endpoint and hybrid-networking denies, which decide
+  #     whether the cluster, registry and vault must be private.
   report_only = {
-    alz            = ["Deny-Classic-Resources", "Deny-UnmanagedDisk", "Audit-ResourceRGLocation", "Audit-UnusedResources"]
-    platform       = ["Enforce-GR-KeyVault"]
-    identity       = ["Deny-MgmtPorts-Internet", "Deny-Public-IP", "Deny-Subnet-Without-Nsg"]
-    landingzones   = ["Deny-IP-forwarding", "Deny-MgmtPorts-Internet", "Deny-Subnet-Without-Nsg", "Deny-Storage-http", "Deny-Priv-Esc-AKS", "Deny-Privileged-AKS", "Enforce-AKS-HTTPS", "Enforce-GR-KeyVault"]
-    corp           = ["Deny-HybridNetworking", "Deny-Public-Endpoints", "Deny-Public-IP-On-NIC"]
-    sandbox        = ["Enforce-ALZ-Sandbox"]
-    decommissioned = ["Enforce-ALZ-Decomm"]
+    platform     = ["Enforce-GR-KeyVault"]
+    landingzones = ["Deny-Priv-Esc-AKS", "Deny-Privileged-AKS", "Enforce-AKS-HTTPS", "Enforce-GR-KeyVault"]
+    corp         = ["Deny-HybridNetworking", "Deny-Public-Endpoints", "Deny-Public-IP-On-NIC"]
   }
 
   policy_assignments_to_modify = {
