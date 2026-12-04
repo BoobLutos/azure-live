@@ -1,5 +1,5 @@
 # Baseline every subscription gets: budget, activity-log export, Service
-# Health alert, Defender plans pinned to Free. Everything here is free to run.
+# Health alert, Defender plans pinned to Free, a Defender security contact. Everything here is free to run.
 
 # Registered at apply only (POST action); the Reader plan identity never needs
 # register permission. Same pattern as the AVM subscription-vending module.
@@ -126,6 +126,36 @@ resource "azurerm_security_center_subscription_pricing" "free" {
 
   tier          = "Free"
   resource_type = each.value
+
+  depends_on = [azapi_resource_action.resource_provider]
+}
+
+# Security contact: Defender for Cloud emails high-severity alerts to the
+# alert address and to subscription owners. Free; it also satisfies the two
+# benchmark rules about security contacts and alert notifications. azapi
+# because the newer securityContacts API has replaced the fields that
+# azurerm_security_center_contact sets.
+resource "azapi_resource" "security_contact" {
+  type      = "Microsoft.Security/securityContacts@2023-12-01-preview"
+  name      = "default"
+  parent_id = "/subscriptions/${var.subscription_id}"
+
+  body = {
+    properties = {
+      emails    = var.alert_email
+      isEnabled = true
+      notificationsByRole = {
+        state = "On"
+        roles = ["Owner"]
+      }
+      notificationsSources = [
+        {
+          sourceType      = "Alert"
+          minimalSeverity = "High"
+        }
+      ]
+    }
+  }
 
   depends_on = [azapi_resource_action.resource_provider]
 }
