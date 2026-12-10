@@ -46,7 +46,7 @@ data "azapi_client_config" "current" {}
 
 module "alz" {
   source  = "Azure/avm-ptn-alz/azurerm"
-  version = "0.23.0"
+  version = "0.24.0"
 
   architecture_name  = "alz_lite"
   location           = local.location
