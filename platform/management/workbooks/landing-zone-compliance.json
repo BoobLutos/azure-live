@@ -1,0 +1,96 @@
+{
+  "version": "Notebook/1.0",
+  "items": [
+    {
+      "type": 1,
+      "name": "intro",
+      "content": {
+        "json": "# Landing zone compliance\nGovernance at a glance for the `alz` management group hierarchy: which ALZ policies are enforced, what is non-compliant, what Azure Policy blocked, and where Deploy-Diag-Lite has deployed diagnostic settings. Resource Graph queries are free; the Log Analytics queries read the free `AzureActivity` table. See `docs/decisions.md`, decisions 18-20."
+      }
+    },
+    {
+      "type": 3,
+      "name": "enforcement",
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "policyresources\n| where type =~ 'microsoft.authorization/policyassignments'\n| where tostring(properties.scope) startswith '/providers/Microsoft.Management/managementGroups/'\n| extend managementGroup = tostring(split(properties.scope, '/')[-1]),\n         mode = tostring(properties.enforcementMode)\n| summarize assignments = count(), names = strcat_array(make_list(name), ', ') by managementGroup, mode\n| order by managementGroup asc, mode asc",
+        "size": 0,
+        "title": "Policy assignments by management group and enforcement mode",
+        "queryType": 1,
+        "resourceType": "microsoft.resourcegraph/resources",
+        "crossComponentResources": [
+          "value::all"
+        ],
+        "visualization": "table"
+      }
+    },
+    {
+      "type": 3,
+      "name": "noncompliant",
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "policyresources\n| where type == 'microsoft.policyinsights/policystates'\n| where tostring(properties.complianceState) == 'NonCompliant'\n| summarize resources = dcount(tostring(properties.resourceId)) by assignment = tostring(properties.policyAssignmentName)\n| order by resources desc",
+        "size": 0,
+        "title": "Non-compliant resources by assignment (SecurityCenterBuiltIn is Defender's audit-only benchmark; accepted findings in decision 18)",
+        "queryType": 1,
+        "resourceType": "microsoft.resourcegraph/resources",
+        "crossComponentResources": [
+          "value::all"
+        ],
+        "visualization": "barchart"
+      }
+    },
+    {
+      "type": 3,
+      "name": "denials-chart",
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "AzureActivity\n| where TimeGenerated > ago(7d)\n| where OperationNameValue =~ 'Microsoft.Authorization/policies/deny/action'\n| summarize denials = count() by bin(TimeGenerated, 1d)",
+        "size": 0,
+        "title": "Requests denied by Azure Policy, last 7 days",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "crossComponentResources": [
+          "${workspace_id}"
+        ],
+        "visualization": "barchart"
+      }
+    },
+    {
+      "type": 3,
+      "name": "denials",
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "AzureActivity\n| where TimeGenerated > ago(7d)\n| where OperationNameValue =~ 'Microsoft.Authorization/policies/deny/action'\n| project TimeGenerated, Caller, SubscriptionId, ResourceGroup, Resource = tostring(split(_ResourceId, '/')[-1])\n| order by TimeGenerated desc\n| take 50",
+        "size": 0,
+        "title": "Denied requests, last 7 days (newest 50)",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "crossComponentResources": [
+          "${workspace_id}"
+        ],
+        "visualization": "table"
+      }
+    },
+    {
+      "type": 3,
+      "name": "diag",
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "policyresources\n| where type == 'microsoft.policyinsights/policystates'\n| where tostring(properties.policyAssignmentName) =~ 'Deploy-Diag-Lite'\n| summarize resources = dcount(tostring(properties.resourceId))\n    by rule = tostring(properties.policyDefinitionReferenceId), state = tostring(properties.complianceState)\n| order by rule asc",
+        "size": 0,
+        "title": "Deploy-Diag-Lite: resources by policy and compliance state",
+        "queryType": 1,
+        "resourceType": "microsoft.resourcegraph/resources",
+        "crossComponentResources": [
+          "value::all"
+        ],
+        "visualization": "table"
+      }
+    }
+  ],
+  "fallbackResourceIds": [
+    "azure monitor"
+  ],
+  "$schema": "https://github.com/Microsoft/Application-Insights-Workbooks/blob/master/schema/workbook.json"
+}
