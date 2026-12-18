@@ -24,11 +24,31 @@ locals {
     corp         = ["Deny-HybridNetworking", "Deny-Public-Endpoints", "Deny-Public-IP-On-NIC"]
   }
 
-  policy_assignments_to_modify = {
-    for mg, assignments in local.report_only : mg => {
-      policy_assignments = {
-        for name in assignments : name => { enforcement_mode = "DoNotEnforce" }
+  # Parameters known only here. The library JSON carries placeholders.
+  assignment_parameters = {
+    alz = {
+      "Deploy-Diag-Lite" = {
+        parameters = {
+          logAnalytics = jsonencode({ value = module.conventions.log_analytics_workspace_id })
+        }
       }
+    }
+  }
+
+  report_only_modifications = {
+    for mg, assignments in local.report_only : mg => {
+      for name in assignments : name => { enforcement_mode = "DoNotEnforce" }
+    }
+  }
+
+  # Both maps merged per management group (a plain merge() would replace whole
+  # management groups).
+  policy_assignments_to_modify = {
+    for mg in setunion(keys(local.report_only_modifications), keys(local.assignment_parameters)) : mg => {
+      policy_assignments = merge(
+        lookup(local.report_only_modifications, mg, {}),
+        lookup(local.assignment_parameters, mg, {}),
+      )
     }
   }
 
@@ -43,6 +63,14 @@ locals {
 }
 
 data "azapi_client_config" "current" {}
+
+# Workspace ID computed from the subscription ID; known at plan time, which the
+# alz provider needs.
+module "conventions" {
+  source = "../../modules/platform-conventions"
+
+  management_subscription_id = var.subscription_ids["management"]
+}
 
 module "alz" {
   source  = "Azure/avm-ptn-alz/azurerm"

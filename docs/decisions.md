@@ -206,3 +206,37 @@ each subscription, which is audit-only:
   the only place the benchmark rule looks. This replaces decision 16's
   placement in the network resource group; the reason for creating it
   explicitly (Require-RG-Tags) still holds.
+
+## 19. Diagnostic settings by policy, audit logs only
+
+Resource logs reach the central workspace through Azure Policy
+(DeployIfNotExists), so no workspace has to write diagnostic settings by hand.
+The ALZ library's `Deploy-Diag-LogsCat` uses the allLogs initiative (about 140
+resource types, every category). Once AKS and storage exist that is gigabytes
+a day, and the 0.15 GB/day cap would then stop ingestion, losing the logs
+that matter. Instead `Deploy-Diag-Lite` (our initiative in `lib/`) uses
+Microsoft's per-type built-in policies with the **audit** category group, for
+only the types this project will have:
+
+| Type | Logs | Table |
+|---|---|---|
+| Key Vault | AuditEvent | AZKVAuditLogs |
+| Container Registry | login and repository events | ContainerRegistryLoginEvents, ContainerRegistryRepositoryEvents |
+| Log Analytics workspace | query audit | LAQueryLogs |
+
+- NSGs are left out: their logs record traffic decisions for VM NICs and stay
+  empty here; NSG/VNet flow logs are a separate, paid feature.
+- AKS is left out on purpose. In Phase 3 the cluster gets its own diagnostic
+  setting in Terraform, with `kube-audit-admin` and `guard` only; `kube-audit`
+  alone can be gigabytes a day.
+- The activity log stays in Terraform (subscription baseline).
+- Assigned once, at `alz`, in Default mode: it only adds settings and never
+  blocks. The workspace ID is set in `platform/governance/main.tf` from
+  `modules/platform-conventions`; the library JSON keeps a placeholder.
+- `avm-ptn-alz` gives the assignment's managed identity the roles the policies
+  declare (Monitoring Contributor, Log Analytics Contributor), including on
+  the workspace in the management subscription.
+- Existing resources need a remediation task:
+  `scripts/remediate-diag-lite.sh`.
+- Cost: the free ingestion allowance is 5 GB a month and the workspace cap
+  holds ingestion to about 4.5 GB, so this stays at 0 kr.
