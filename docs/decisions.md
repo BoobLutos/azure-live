@@ -268,3 +268,8 @@ The **Landing zone compliance** workbook in the management subscription
 policy denials over 7 days and Deploy-Diag-Lite coverage. It queries Resource
 Graph (free) and the `AzureActivity` table, whose ingestion is free. Its
 Terraform name is a fixed UUIDv5, so it never changes between plans.
+
+Lesson from the first apply: Azure rejects a subscription-scoped
+`Administrative` activity log alert whose only filter besides the category is
+a list (`resource_types`, sent as an anyOf condition). The network alert
+therefore also sets the single `resource_provider = "Microsoft.Network"`.

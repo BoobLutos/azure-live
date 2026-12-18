@@ -58,8 +58,12 @@ resource "azurerm_monitor_activity_log_alert" "network_security_change" {
   description         = "An NSG, NSG rule, route table or route was created, changed or deleted in this subscription."
   tags                = var.tags
 
+  # Azure requires a subscription-scoped Administrative rule to have a filter
+  # besides the category, and lists (anyOf conditions) don't count; the
+  # single resource_provider does.
   criteria {
-    category = "Administrative"
+    category          = "Administrative"
+    resource_provider = "Microsoft.Network"
     resource_types = [
       "Microsoft.Network/networkSecurityGroups",
       "Microsoft.Network/networkSecurityGroups/securityRules",
