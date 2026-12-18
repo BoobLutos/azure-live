@@ -15,9 +15,11 @@ MG="alz"
 ASSIGNMENT="/providers/Microsoft.Management/managementGroups/${MG}/providers/Microsoft.Authorization/policyAssignments/Deploy-Diag-Lite"
 REFS=(Diag-KeyVault Diag-ContainerRegistry Diag-LogAnalytics)
 
+# Filter on our task names: Azure returns assignment and reference IDs in
+# lower case, so matching on them is case-sensitive and fragile.
 if [[ "${1:-}" == "status" ]]; then
   az policy remediation list --management-group "$MG" \
-    --query "[?contains(policyAssignmentId, 'Deploy-Diag-Lite')].{name:name, ref:policyDefinitionReferenceId, state:provisioningState, ok:deploymentStatus.successfulDeployments, failed:deploymentStatus.failedDeployments}" \
+    --query "[?starts_with(name, 'diaglite-')].{name:name, ref:policyDefinitionReferenceId, state:provisioningState, ok:deploymentStatus.successfulDeployments, failed:deploymentStatus.failedDeployments}" \
     -o table
   exit 0
 fi

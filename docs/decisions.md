@@ -233,9 +233,11 @@ only the types this project will have:
 - Assigned once, at `alz`, in Default mode: it only adds settings and never
   blocks. The workspace ID is set in `platform/governance/main.tf` from
   `modules/platform-conventions`; the library JSON keeps a placeholder.
-- `avm-ptn-alz` gives the assignment's managed identity the roles the policies
-  declare (Monitoring Contributor, Log Analytics Contributor), including on
-  the workspace in the management subscription.
+- `avm-ptn-alz` grants the assignment's managed identity exactly the roles
+  the built-in policies declare. For these policies that is only Log
+  Analytics Contributor (it includes `Microsoft.Insights/diagnosticSettings/*`
+  and deployments), granted once at `alz`, which also covers the workspace in
+  the management subscription.
 - Existing resources need a remediation task:
   `scripts/remediate-diag-lite.sh`.
 - Cost: the free ingestion allowance is 5 GB a month and the workspace cap
