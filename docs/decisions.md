@@ -242,3 +242,29 @@ only the types this project will have:
   `scripts/remediate-diag-lite.sh`.
 - Cost: the free ingestion allowance is 5 GB a month and the workspace cap
   holds ingestion to about 4.5 GB, so this stays at 0 kr.
+
+## 20. Alerts and the compliance workbook, at no cost
+
+Azure Monitor bills metric alerts per monitored series and log search alerts
+per rule, by how often they run. Activity log alerts are free, so the
+subscription baseline uses only those, each sending to the subscription's
+action group:
+
+| Alert | Fires on | Why |
+|---|---|---|
+| Service Health (Phase 1) | Azure incidents and maintenance in Sweden Central | Know when Azure, not our code, is the problem |
+| Policy denial | `Microsoft.Authorization/policies/deny/action` | Shows the guardrails at work, whoever was blocked |
+| Role assignment | Successful role assignment writes and deletes | Access changes are rare under GitOps; each should match a pull request |
+| Network security change | NSGs, NSG rules, route tables, routes | Portal changes show up in minutes instead of at the next drift check |
+
+Activity log alerts see subscription events only. Management-group changes,
+such as policy assignments at `alz`, arrive only through pull requests and
+HCP Terraform runs, which are their audit trail. Terraform applies also fire
+the role and network alerts; an email without a matching run is the signal.
+
+The **Landing zone compliance** workbook in the management subscription
+(`platform/management/workbook.tf`, content in
+`platform/management/workbooks/`) shows enforcement modes, non-compliance,
+policy denials over 7 days and Deploy-Diag-Lite coverage. It queries Resource
+Graph (free) and the `AzureActivity` table, whose ingestion is free. Its
+Terraform name is a fixed UUIDv5, so it never changes between plans.

@@ -96,9 +96,16 @@ has its own tagged Network Watcher.
 
 `modules/subscription-baseline` gives each subscription a monthly budget (alerts
 at 50/80/100% actual and 100% forecast), activity-log export to the central Log
-Analytics workspace, a Service Health alert, and Defender for Cloud plans pinned
-to Free. Budgets (in the billing currency, SEK): management, connectivity and
+Analytics workspace, Defender for Cloud plans pinned to Free, a Defender
+security contact, and four free activity log alerts that email the alert
+address: Service Health, policy denials, role assignment changes, and NSG or
+route table changes. Budgets (in the billing currency, SEK): management, connectivity and
 sandbox 20 kr, dev 50 kr, prod 100 kr.
+
+The management subscription also holds the **Landing zone compliance**
+workbook (Azure Monitor → Workbooks): enforcement modes per management group,
+non-compliant resources, requests denied by policy, and Deploy-Diag-Lite
+coverage.
 
 | Subscription | Applied by |
 |---|---|
