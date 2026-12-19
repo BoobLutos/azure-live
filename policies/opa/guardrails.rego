@@ -1,4 +1,4 @@
-# Phase 1 guardrails, checked against every Terraform plan.
+# Landing-zone guardrails (Phases 1-3), checked against every Terraform plan.
 #
 # One policy file with many rules, because the HCP Terraform free tier allows a
 # single mandatory policy. The same file runs in two places:
@@ -23,8 +23,9 @@ changes contains rc if {
 	action in {"create", "update"}
 }
 
-# --- 1. Expensive resource types are blocked in Phase 1 ----------------------
-# Later phases remove entries here through a pull request.
+# --- 1. Expensive resource types are blocked ----------------------------------
+# Later phases remove entries here through a pull request. Public IPs and AKS
+# clusters left this list in Phase 3; rule 6 allows them only in a narrow form.
 forbidden_types := {
 	"azurerm_firewall": "Azure Firewall",
 	"azurerm_bastion_host": "Azure Bastion",
@@ -33,11 +34,12 @@ forbidden_types := {
 	"azurerm_network_ddos_protection_plan": "DDoS protection plan",
 	"azurerm_application_gateway": "Application Gateway",
 	"azurerm_nat_gateway": "NAT gateway",
-	"azurerm_public_ip": "Public IP address",
-	"azurerm_kubernetes_cluster": "AKS cluster (Phase 3)",
+	"azurerm_kubernetes_cluster_node_pool": "Extra AKS node pool (one system pool only)",
 }
 
 # The same, when created through azapi (type is "Provider/type@api-version").
+# Public IPs and AKS clusters stay blocked here: they must go through azurerm,
+# where rule 6 can check them.
 forbidden_arm_types := {
 	"microsoft.network/azurefirewalls",
 	"microsoft.network/bastionhosts",
@@ -53,7 +55,7 @@ forbidden_arm_types := {
 deny contains msg if {
 	some rc in changes
 	label := forbidden_types[rc.type]
-	msg := sprintf("%s: %s is blocked in Phase 1 (cost guardrail).", [rc.address, label])
+	msg := sprintf("%s: %s is blocked (cost guardrail).", [rc.address, label])
 }
 
 deny contains msg if {
@@ -61,7 +63,7 @@ deny contains msg if {
 	rc.type == "azapi_resource"
 	arm_type := lower(split(rc.change.after.type, "@")[0])
 	arm_type in forbidden_arm_types
-	msg := sprintf("%s: %s is blocked in Phase 1 (cost guardrail).", [rc.address, arm_type])
+	msg := sprintf("%s: %s is blocked through azapi (cost guardrail).", [rc.address, arm_type])
 }
 
 # --- 2. One region ------------------------------------------------------------
@@ -129,4 +131,80 @@ valid_quota(quota) if {
 	is_number(quota)
 	quota > 0
 	quota <= max_daily_quota_gb
+}
+
+# --- 6. AKS (Phase 3): one small, private, Free-tier cluster ------------------
+# Azure Policy allows the types only through a time-limited exemption owned by
+# governance (platform/governance/exemptions.tf). This layer limits the shape
+# and size of what the exemption lets through. Decision 21.
+aks_allowed_vm_sizes := {
+	"Standard_D2s_v5",
+	"Standard_D2as_v5",
+	"Standard_D2ads_v5",
+	"Standard_D2s_v6",
+	"Standard_D2as_v6",
+	"Standard_D2als_v6",
+	"Standard_D2ads_v6",
+}
+
+aks_max_nodes := 2
+
+aks_clusters contains rc if {
+	some rc in changes
+	rc.type == "azurerm_kubernetes_cluster"
+}
+
+deny contains msg if {
+	some rc in aks_clusters
+	object.get(rc.change.after, "private_cluster_enabled", false) != true
+	msg := sprintf("%s: AKS clusters must be private (private_cluster_enabled = true).", [rc.address])
+}
+
+deny contains msg if {
+	some rc in aks_clusters
+	tier := object.get(rc.change.after, "sku_tier", "Free")
+	tier != "Free"
+	msg := sprintf("%s: AKS clusters must use the Free tier (got %v).", [rc.address, tier])
+}
+
+deny contains msg if {
+	some rc in aks_clusters
+	object.get(rc.change.after, "local_account_disabled", false) != true
+	msg := sprintf("%s: AKS local accounts must be disabled; sign in with Entra ID (local_account_disabled = true).", [rc.address])
+}
+
+deny contains msg if {
+	some rc in aks_clusters
+	some pool in object.get(rc.change.after, "default_node_pool", [])
+	size := object.get(pool, "vm_size", "unknown")
+	not size in aks_allowed_vm_sizes
+	msg := sprintf("%s: AKS node size %v is not allowed; use one of %v.", [rc.address, size, aks_allowed_vm_sizes])
+}
+
+deny contains msg if {
+	some rc in aks_clusters
+	some pool in object.get(rc.change.after, "default_node_pool", [])
+	nodes := pool_max_nodes(pool)
+	nodes > aks_max_nodes
+	msg := sprintf("%s: AKS node pool may have at most %v nodes (got %v).", [rc.address, aks_max_nodes, nodes])
+}
+
+# Largest node count a pool can reach: max_count with autoscaling, else
+# node_count. Unknown counts fail closed.
+pool_max_nodes(pool) := n if {
+	object.get(pool, "auto_scaling_enabled", false) == true
+	n := object.get(pool, "max_count", null)
+	is_number(n)
+} else := n if {
+	object.get(pool, "auto_scaling_enabled", false) != true
+	n := object.get(pool, "node_count", null)
+	is_number(n)
+} else := 999
+
+# Public IPs only for AKS egress, marked with the purpose tag.
+deny contains msg if {
+	some rc in changes
+	rc.type == "azurerm_public_ip"
+	object.get(tags_of(rc.change.after), "purpose", "") != "aks-egress"
+	msg := sprintf("%s: public IPs are allowed only for AKS egress (tag purpose = \"aks-egress\").", [rc.address])
 }
