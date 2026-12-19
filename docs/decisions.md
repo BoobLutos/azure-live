@@ -302,3 +302,13 @@ route an enterprise would use:
   `Enforce-AKS-HTTPS`, enforced inside the cluster by the Azure Policy
   add-on). Only the Key Vault guardrails remain report-only, until a vault
   exists.
+
+### Keeping the cost bounded
+
+The `aks-reaper` workflow is the safety net: every 8 hours it queues an
+auto-applied destroy run in `lz-dev-aks` if the workspace holds resources,
+unless the repository variable `AKS_KEEP_UNTIL` is in the future or the last
+apply is less than an hour old. A forgotten cluster therefore lives at most
+about 9 hours (roughly 14 kr). It uses the same HCP token as the drift check,
+and a failed destroy fails the workflow, which GitHub reports by email.
+Runbook: `docs/runbooks/aks.md`.

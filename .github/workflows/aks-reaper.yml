@@ -1,0 +1,42 @@
+name: aks-reaper
+
+# Safety net for the Phase 3 AKS cluster (lz-dev-aks): every 8 hours, destroy
+# it unless the repository variable AKS_KEEP_UNTIL (UTC timestamp) is in the
+# future or it was applied less than an hour ago. A forgotten cluster costs at
+# most about 9 hours (roughly 14 kr). A failed destroy fails this workflow,
+# and GitHub emails you about it. Decision 21; runbook docs/runbooks/aks.md.
+on:
+  schedule:
+    - cron: "17 */8 * * *" # 00:17, 08:17, 16:17 UTC
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Destroy now, ignoring AKS_KEEP_UNTIL and the one-hour grace period"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aks-reaper
+  cancel-in-progress: false
+
+jobs:
+  reap:
+    name: reap
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Destroy lz-dev-aks if it is still running
+        env:
+          TFE_TOKEN: ${{ secrets.TFE_TOKEN }}
+          HCP_ORG: ${{ vars.HCP_ORG }}
+          WORKSPACE: lz-dev-aks
+          KEEP_UNTIL: ${{ vars.AKS_KEEP_UNTIL }}
+          MIN_AGE_MINUTES: "60"
+          FORCE: ${{ github.event.inputs.force || 'false' }}
+          SUMMARY: ${{ github.step_summary }}
+        run: bash scripts/aks-reaper.sh
