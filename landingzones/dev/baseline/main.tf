@@ -22,4 +22,19 @@ module "baseline" {
   # Central workspace in the management subscription. Bootstrap grants this
   # workspace's identity the narrow "Log Analytics Workspace Linker" role on it.
   log_analytics_workspace_id = module.conventions.log_analytics_workspace_id
+
+  # The module defaults plus what the Phase 3 AKS cluster needs: VMs and disks
+  # (Compute), the cluster (ContainerService), Flux GitOps
+  # (KubernetesConfiguration) and the Azure Policy add-on (PolicyInsights).
+  # Registering a provider is free. Decision 21.
+  resource_providers = [
+    "Microsoft.Insights",
+    "Microsoft.Security",
+    "Microsoft.Consumption",
+    "Microsoft.Network",
+    "Microsoft.Compute",
+    "Microsoft.ContainerService",
+    "Microsoft.KubernetesConfiguration",
+    "Microsoft.PolicyInsights",
+  ]
 }
