@@ -303,6 +303,29 @@ route an enterprise would use:
   add-on). Only the Key Vault guardrails remain report-only, until a vault
   exists.
 
+### The cluster (`landingzones/dev/aks`, workspace `lz-dev-aks`)
+
+- **Own workspace and state**, Confirm-only. Destroying it (HCP: Queue
+  destroy plan) never touches the network or the baseline. It isn't in the
+  nightly drift check, because "not deployed" is a normal state for it.
+- **Private API server, no outside access path.** HCP Terraform runs on the
+  internet, so the workspace uses only Azure Resource Manager (no kubernetes
+  or helm provider). Workloads arrive through Flux, which runs in the cluster
+  and pulls `apps/dev` from GitHub. People use `az aks command invoke`.
+  Entra ID sign-in with Azure RBAC; local accounts disabled.
+- **One Standard_D2ads_v5 node, ephemeral OS disk.** The cheapest suitable
+  size in Sweden Central (1.13 kr/hour, December 2026; B-series isn't
+  supported for system pools). The ephemeral disk avoids both the managed
+  disk cost and `Deny-ManagedDisk-Public-Network-Access`. The DADSv5 family
+  started with a quota of 0; it was raised to 4 vCPUs (one node plus one
+  surge node during upgrades) with `az quota create`, which needed the
+  `Microsoft.Quota` provider.
+- **Egress through our own public IP** (tag `purpose = aks-egress`) on the
+  AKS load balancer; a NAT gateway or a firewall would cost far more.
+- **Azure CNI Overlay with Cilium.** Pods (192.168.0.0/16) and services
+  (172.16.0.0/16) use no VNet addresses; network policies come free.
+- **Logs:** `kube-audit-admin` and `guard` only; no Container Insights.
+
 ### Keeping the cost bounded
 
 The `aks-reaper` workflow is the safety net: every 8 hours it queues an

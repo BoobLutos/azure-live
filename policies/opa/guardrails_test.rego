@@ -142,7 +142,7 @@ aks_good := {
 	"private_cluster_enabled": true,
 	"sku_tier": "Free",
 	"local_account_disabled": true,
-	"default_node_pool": [{"vm_size": "Standard_D2s_v5", "node_count": 1, "auto_scaling_enabled": false}],
+	"default_node_pool": [{"vm_size": "Standard_D2ads_v5", "node_count": 1, "auto_scaling_enabled": false, "os_disk_type": "Ephemeral"}],
 }
 
 aks(overrides) := change("azurerm_kubernetes_cluster", object.union(aks_good, overrides))
@@ -164,22 +164,22 @@ test_aks_local_accounts_denied if {
 }
 
 test_aks_large_vm_denied if {
-	pool := [{"vm_size": "Standard_D8s_v5", "node_count": 1, "auto_scaling_enabled": false}]
+	pool := [{"vm_size": "Standard_D8s_v5", "node_count": 1, "auto_scaling_enabled": false, "os_disk_type": "Ephemeral"}]
 	count(guardrails.deny) == 1 with input as plan_of([aks({"default_node_pool": pool})])
 }
 
 test_aks_too_many_nodes_denied if {
-	pool := [{"vm_size": "Standard_D2s_v5", "node_count": 3, "auto_scaling_enabled": false}]
+	pool := [{"vm_size": "Standard_D2ads_v5", "node_count": 3, "auto_scaling_enabled": false, "os_disk_type": "Ephemeral"}]
 	count(guardrails.deny) == 1 with input as plan_of([aks({"default_node_pool": pool})])
 }
 
 test_aks_autoscaling_max_checked if {
-	pool := [{"vm_size": "Standard_D2s_v5", "node_count": null, "auto_scaling_enabled": true, "min_count": 1, "max_count": 5}]
+	pool := [{"vm_size": "Standard_D2ads_v5", "node_count": null, "auto_scaling_enabled": true, "min_count": 1, "max_count": 5, "os_disk_type": "Ephemeral"}]
 	count(guardrails.deny) == 1 with input as plan_of([aks({"default_node_pool": pool})])
 }
 
 test_aks_autoscaling_within_limit_allowed if {
-	pool := [{"vm_size": "Standard_D2s_v5", "node_count": null, "auto_scaling_enabled": true, "min_count": 1, "max_count": 2}]
+	pool := [{"vm_size": "Standard_D2ads_v5", "node_count": null, "auto_scaling_enabled": true, "min_count": 1, "max_count": 2, "os_disk_type": "Ephemeral"}]
 	count(guardrails.deny) == 0 with input as plan_of([aks({"default_node_pool": pool})])
 }
 
@@ -196,4 +196,9 @@ test_azapi_aks_denied if {
 test_aks_egress_ip_allowed if {
 	pip := change("azurerm_public_ip", {"location": "swedencentral", "tags": object.union(good_tags, {"purpose": "aks-egress"})})
 	count(guardrails.deny) == 0 with input as plan_of([pip])
+}
+
+test_aks_managed_os_disk_denied if {
+	pool := [{"vm_size": "Standard_D2ads_v5", "node_count": 1, "auto_scaling_enabled": false, "os_disk_type": "Managed"}]
+	count(guardrails.deny) == 1 with input as plan_of([aks({"default_node_pool": pool})])
 }

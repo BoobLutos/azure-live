@@ -6,6 +6,7 @@
     { "name": "plat-connectivity", "paths": ["platform/connectivity/", "modules/"] },
     { "name": "lz-dev-baseline", "paths": ["landingzones/dev/baseline/", "modules/"] },
     { "name": "lz-dev-network", "paths": ["landingzones/dev/network/", "modules/"] },
+    { "name": "lz-dev-aks", "paths": ["landingzones/dev/aks/", "modules/platform-conventions/"] },
     { "name": "lz-prod-baseline", "paths": ["landingzones/prod/baseline/", "modules/"] },
     { "name": "lz-prod-network", "paths": ["landingzones/prod/network/", "modules/"] }
   ]
