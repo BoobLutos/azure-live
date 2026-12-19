@@ -134,3 +134,66 @@ test_law_quota_too_high_denied if {
 test_law_long_retention_denied if {
 	count(guardrails.deny) == 1 with input as plan_of([law({"daily_quota_gb": 0.1, "retention_in_days": 90})])
 }
+
+# --- 6. AKS ---------------------------------------------------------------------
+aks_good := {
+	"location": "swedencentral",
+	"tags": good_tags,
+	"private_cluster_enabled": true,
+	"sku_tier": "Free",
+	"local_account_disabled": true,
+	"default_node_pool": [{"vm_size": "Standard_D2s_v5", "node_count": 1, "auto_scaling_enabled": false}],
+}
+
+aks(overrides) := change("azurerm_kubernetes_cluster", object.union(aks_good, overrides))
+
+test_aks_compliant_allowed if {
+	count(guardrails.deny) == 0 with input as plan_of([aks({})])
+}
+
+test_aks_public_denied if {
+	count(guardrails.deny) == 1 with input as plan_of([aks({"private_cluster_enabled": false})])
+}
+
+test_aks_standard_tier_denied if {
+	count(guardrails.deny) == 1 with input as plan_of([aks({"sku_tier": "Standard"})])
+}
+
+test_aks_local_accounts_denied if {
+	count(guardrails.deny) == 1 with input as plan_of([aks({"local_account_disabled": false})])
+}
+
+test_aks_large_vm_denied if {
+	pool := [{"vm_size": "Standard_D8s_v5", "node_count": 1, "auto_scaling_enabled": false}]
+	count(guardrails.deny) == 1 with input as plan_of([aks({"default_node_pool": pool})])
+}
+
+test_aks_too_many_nodes_denied if {
+	pool := [{"vm_size": "Standard_D2s_v5", "node_count": 3, "auto_scaling_enabled": false}]
+	count(guardrails.deny) == 1 with input as plan_of([aks({"default_node_pool": pool})])
+}
+
+test_aks_autoscaling_max_checked if {
+	pool := [{"vm_size": "Standard_D2s_v5", "node_count": null, "auto_scaling_enabled": true, "min_count": 1, "max_count": 5}]
+	count(guardrails.deny) == 1 with input as plan_of([aks({"default_node_pool": pool})])
+}
+
+test_aks_autoscaling_within_limit_allowed if {
+	pool := [{"vm_size": "Standard_D2s_v5", "node_count": null, "auto_scaling_enabled": true, "min_count": 1, "max_count": 2}]
+	count(guardrails.deny) == 0 with input as plan_of([aks({"default_node_pool": pool})])
+}
+
+test_aks_extra_node_pool_denied if {
+	pool := change("azurerm_kubernetes_cluster_node_pool", {"vm_size": "Standard_D2s_v5", "tags": good_tags})
+	count(guardrails.deny) == 1 with input as plan_of([pool])
+}
+
+test_azapi_aks_denied if {
+	cluster := change("azapi_resource", {"type": "Microsoft.ContainerService/managedClusters@2025-01-01", "location": "swedencentral"})
+	count(guardrails.deny) == 1 with input as plan_of([cluster])
+}
+
+test_aks_egress_ip_allowed if {
+	pip := change("azurerm_public_ip", {"location": "swedencentral", "tags": object.union(good_tags, {"purpose": "aks-egress"})})
+	count(guardrails.deny) == 0 with input as plan_of([pip])
+}

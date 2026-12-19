@@ -273,3 +273,32 @@ Lesson from the first apply: Azure rejects a subscription-scoped
 `Administrative` activity log alert whose only filter besides the category is
 a list (`resource_types`, sent as an anyOf condition). The network alert
 therefore also sets the single `resource_provider = "Microsoft.Network"`.
+
+## 21. Phase 3: a private AKS cluster through a governed exception
+
+The guardrails block what Phase 3 needs: `Deny-Costly-Resources` (Azure
+Policy, at `alz`) denies AKS clusters and public IPs, and OPA blocked both in
+every plan. Rather than loosening the guardrails, Phase 3 goes through the
+route an enterprise would use:
+
+- **A time-limited exemption owned by governance**
+  (`platform/governance/exemptions.tf`). Category Waiver, scoped to the dev
+  subscription, and narrowed with resource selectors to exactly
+  `managedClusters` and `publicIPAddresses`. Every other type in the deny list
+  stays blocked in dev, and nothing changes elsewhere. It expires on
+  2027-01-31; after that Azure keeps the record but no longer honours it.
+- **OPA limits the shape and size** of what the exemption lets through
+  (rule 6): private API server, Free tier, local accounts disabled, a 2-vCPU
+  D-series node size from an allow-list, at most 2 nodes, no extra node pools.
+  Public IPs pass only with the tag `purpose = aks-egress`, and neither type
+  may be created through azapi, where these checks can't look inside.
+- **The landing-zone identity can delegate only workload roles**
+  (bootstrap, `local.delegable_roles`): Network Contributor, the AKS RBAC
+  roles, AcrPull and Key Vault Secrets User. It can't hand itself or anyone
+  else broader access.
+- **The policies kept report-only in Phase 2 are now enforced** on `corp`
+  (`Deny-Public-Endpoints`, `Deny-Public-IP-On-NIC`, `Deny-HybridNetworking`)
+  and on `landingzones` (`Deny-Privileged-AKS`, `Deny-Priv-Esc-AKS`,
+  `Enforce-AKS-HTTPS`, enforced inside the cluster by the Azure Policy
+  add-on). Only the Key Vault guardrails remain report-only, until a vault
+  exists.

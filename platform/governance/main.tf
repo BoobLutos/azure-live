@@ -14,14 +14,12 @@ locals {
   # so they are enforced from day one.
   #
   # Phase 2 wave 1 (decision 18) enforced every assignment that flagged nothing
-  # and doesn't depend on the AKS design. What remains waits for Phase 3:
-  #   - AKS and Key Vault guardrails, decided together with the cluster design.
-  #   - corp's public-endpoint and hybrid-networking denies, which decide
-  #     whether the cluster, registry and vault must be private.
+  # and doesn't depend on the AKS design. Phase 3 (decision 21) enforced the
+  # corp denies and the AKS pod-security policies together with the private
+  # cluster. Key Vault guardrails stay report-only until a vault exists.
   report_only = {
     platform     = ["Enforce-GR-KeyVault"]
-    landingzones = ["Deny-Priv-Esc-AKS", "Deny-Privileged-AKS", "Enforce-AKS-HTTPS", "Enforce-GR-KeyVault"]
-    corp         = ["Deny-HybridNetworking", "Deny-Public-Endpoints", "Deny-Public-IP-On-NIC"]
+    landingzones = ["Enforce-GR-KeyVault"]
   }
 
   # Parameters known only here. The library JSON carries placeholders.
