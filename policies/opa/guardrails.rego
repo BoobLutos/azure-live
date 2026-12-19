@@ -189,6 +189,16 @@ deny contains msg if {
 	msg := sprintf("%s: AKS node pool may have at most %v nodes (got %v).", [rc.address, aks_max_nodes, nodes])
 }
 
+# Ephemeral OS disks only: no managed disk to pay for, and AKS's managed OS
+# disks would be denied by Deny-ManagedDisk-Public-Network-Access anyway.
+deny contains msg if {
+	some rc in aks_clusters
+	some pool in object.get(rc.change.after, "default_node_pool", [])
+	disk := object.get(pool, "os_disk_type", "Managed")
+	disk != "Ephemeral"
+	msg := sprintf("%s: AKS node pools must use ephemeral OS disks (os_disk_type = \"Ephemeral\", got %v).", [rc.address, disk])
+}
+
 # Largest node count a pool can reach: max_count with autoscaling, else
 # node_count. Unknown counts fail closed.
 pool_max_nodes(pool) := n if {

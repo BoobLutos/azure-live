@@ -25,7 +25,8 @@ module "baseline" {
 
   # The module defaults plus what the Phase 3 AKS cluster needs: VMs and disks
   # (Compute), the cluster (ContainerService), Flux GitOps
-  # (KubernetesConfiguration) and the Azure Policy add-on (PolicyInsights).
+  # (KubernetesConfiguration), the Azure Policy add-on (PolicyInsights) and
+  # quota requests (Quota).
   # Registering a provider is free. Decision 21.
   resource_providers = [
     "Microsoft.Insights",
@@ -36,5 +37,6 @@ module "baseline" {
     "Microsoft.ContainerService",
     "Microsoft.KubernetesConfiguration",
     "Microsoft.PolicyInsights",
+    "Microsoft.Quota",
   ]
 }
