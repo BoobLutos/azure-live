@@ -113,6 +113,12 @@ resource "azurerm_kubernetes_cluster" "this" {
   automatic_upgrade_channel = "patch"
   node_os_upgrade_channel   = "NodeImage"
 
+  # Nodes come only from the default node pool below; node auto-provisioning
+  # (Karpenter) stays off. Newer azurerm versions require the block.
+  node_provisioning_profile {
+    mode = "Manual"
+  }
+
   default_node_pool {
     name                        = "system"
     vm_size                     = "Standard_D2ads_v5"
