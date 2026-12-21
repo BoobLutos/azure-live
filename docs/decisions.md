@@ -345,3 +345,22 @@ parameter, not an exemption: the assignment's `excludedNamespaces` keeps the
 policy's default exclusions and adds `aks-command`. Only people with the
 `runcommand` permission on the cluster can start pods there, and every
 command still shows in the activity log and in `kube-audit-admin`.
+
+### Lesson: the first scheduled destroy failed
+
+The first scheduled `aks-reaper` run found the cluster and queued the destroy,
+but the destroy plan failed with 403: when azurerm refreshes an existing
+cluster it also fetches the user kubeconfig (`listClusterUserCredential`),
+which the Reader plan identity lacks. Every plan of an existing cluster had
+the same problem; the PR plans before the cluster existed didn't. Two fixes:
+
+- Bootstrap grants the plan identity the built-in "Azure Kubernetes Service
+  Cluster User Role" on the landing-zone subscriptions. It adds only that
+  action; with local accounts disabled the kubeconfig carries no secret, and
+  Kubernetes access still needs an AKS RBAC role.
+- The safety net queues its destroy with `refresh: false`: a destroy needs
+  only the state, so a failing read can no longer stop it.
+
+GitHub also skipped the first scheduled run (01:17) entirely; scheduled
+workflows are best-effort, which is why the check runs every 8 hours rather
+than once a day.
