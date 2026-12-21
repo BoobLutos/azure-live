@@ -335,3 +335,13 @@ apply is less than an hour old. A forgotten cluster therefore lives at most
 about 9 hours (roughly 14 kr). It uses the same HCP token as the drift check,
 and a failed destroy fails the workflow, which GitHub reports by email.
 Runbook: `docs/runbooks/aks.md`.
+
+### Lesson from the first cluster: the guardrail blocked the access path
+
+The first `az aks command invoke` was refused by Gatekeeper: the helper pod
+that command invoke starts in the AKS-managed namespace `aks-command` allows
+privilege escalation, which `Deny-Priv-Esc-AKS` denies. The fix is a
+parameter, not an exemption: the assignment's `excludedNamespaces` keeps the
+policy's default exclusions and adds `aks-command`. Only people with the
+`runcommand` permission on the cluster can start pods there, and every
+command still shows in the activity log and in `kube-audit-admin`.
