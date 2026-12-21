@@ -85,12 +85,17 @@ if [[ "$FORCE" != "true" ]]; then
   report "Last apply was ${age_min} minutes ago."
 fi
 
+# refresh: false - a destroy needs only the state, not a fresh read of every
+# resource. That keeps the safety net working even when reading something
+# fails (the first scheduled destroy failed on a 403 while refreshing the
+# cluster). Decision 21.
 body="$(jq -n --arg ws "$ws_id" '{
   data: {
     type: "runs",
     attributes: {
       "is-destroy": true,
       "auto-apply": true,
+      refresh: false,
       message: "AKS safety net: scheduled destroy (GitHub Actions aks-reaper)"
     },
     relationships: { workspace: { data: { type: "workspaces", id: $ws } } }
