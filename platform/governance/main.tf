@@ -24,6 +24,20 @@ locals {
 
   # Parameters known only here. The library JSON carries placeholders.
   assignment_parameters = {
+    # az aks command invoke runs its helper pod in the AKS-managed namespace
+    # aks-command, and that pod allows privilege escalation, so Gatekeeper
+    # blocked every command. The policy's default exclusions plus aks-command;
+    # only people with the runcommand permission on the cluster can start
+    # pods there. Decision 21.
+    landingzones = {
+      "Deny-Priv-Esc-AKS" = {
+        parameters = {
+          excludedNamespaces = jsonencode({
+            value = ["kube-system", "gatekeeper-system", "azure-arc", "azure-extensions-usage-system", "aks-command"]
+          })
+        }
+      }
+    }
     alz = {
       "Deploy-Diag-Lite" = {
         parameters = {
