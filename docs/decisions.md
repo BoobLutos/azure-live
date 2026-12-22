@@ -43,6 +43,12 @@ Log Analytics workspace. Each later phase lifts a block in a reviewed pull reque
 
 The platform has no dev copy; a governance change affects every subscription.
 
+*Update, December 2026:* dev needs confirmation too. Auto-apply had been
+switched off by hand in HCP during Phase 2, and bootstrap was brought in line
+rather than switching it back: every apply, dev included, now passes a human
+"Confirm & apply". The only exception is the AKS safety net's destroy run,
+which applies by itself on purpose (decision 21).
+
 ## 7. Azure landing zones via AVM, with a trimmed local library
 
 `avm-ptn-alz` with the upstream library keeps the hierarchy and policy content
