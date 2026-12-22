@@ -7,22 +7,23 @@
 # object for the record but stops honouring it. Decision 21.
 
 locals {
-  # Phase 3: the private dev AKS cluster and its egress public IP are blocked
-  # by Deny-Costly-Resources at alz. Extend the date in a pull request if the
-  # testing period runs longer; remove the entry when Phase 3 is done.
-  exemptions = {
-    "aks-dev-phase3" = {
-      subscription = "lz_dev"
-      assignment   = "Deny-Costly-Resources"
-      expires_on   = "2027-01-31T23:59:59Z"
-      resource_types = [
-        "Microsoft.ContainerService/managedClusters",
-        "Microsoft.Network/publicIPAddresses",
-      ]
-      display_name = "Phase 3: private dev AKS cluster and its egress IP"
-      description  = "Allows the lz-dev-aks workspace to create one private, Free-tier AKS cluster and the public IP it uses for egress. OPA limits the cluster's size; the nightly destroy workflow and the dev budget limit its cost."
-    }
-  }
+  # No exemptions are active. Phase 3's "aks-dev-phase3" (dev subscription,
+  # Deny-Costly-Resources, managedClusters and publicIPAddresses) was removed
+  # on 2026-12-22 once the test cluster was gone. To repeat the AKS test, add
+  # it back in a pull request, with a new expiry date:
+  #
+  #   "aks-dev-phase3" = {
+  #     subscription = "lz_dev"
+  #     assignment   = "Deny-Costly-Resources"
+  #     expires_on   = "<YYYY-MM-DD>T23:59:59Z"
+  #     resource_types = [
+  #       "Microsoft.ContainerService/managedClusters",
+  #       "Microsoft.Network/publicIPAddresses",
+  #     ]
+  #     display_name = "Phase 3: private dev AKS cluster and its egress IP"
+  #     description  = "Allows the lz-dev-aks workspace to create one private, Free-tier AKS cluster and the public IP it uses for egress."
+  #   }
+  exemptions = {}
 }
 
 resource "azapi_resource" "exemption" {

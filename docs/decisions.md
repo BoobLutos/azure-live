@@ -364,3 +364,45 @@ the same problem; the PR plans before the cluster existed didn't. Two fixes:
 GitHub also skipped the first scheduled run (01:17) entirely; scheduled
 workflows are best-effort, which is why the check runs every 8 hours rather
 than once a day.
+
+
+### Outcome and closing (22 December 2026)
+
+Phase 3's goal was to prove that an enterprise landing zone can provision a
+costly, locked-down resource through its normal workflow, not to run
+workloads. Proven:
+
+- The cluster was requested in a pull request, passed the OPA gate and an HCP
+  plan, and was created only after a manual confirmation.
+- It was possible only through a time-limited, narrow exemption owned by
+  governance, and the dev identity could delegate only allow-listed roles.
+- It satisfied the enforced guardrails: private API (Deny-Public-Endpoints),
+  Free tier, ephemeral OS disk, no public IPs on NICs, and Azure Policy
+  enforcing the pod-security policies inside the cluster.
+- The safety net destroyed it unattended (`aks-reaper`, force run:
+  12 resources, destroy applied in 10 minutes).
+
+What the first deployment into the locked-down landing zone surfaced, each
+fixed in code:
+
+1. Resource providers not registered in dev (Compute, ContainerService,
+   KubernetesConfiguration, ManagedIdentity, Quota).
+2. VM family quota of 0 for DADSv5, raised to 4 vCPUs on request.
+3. The Reader plan identity couldn't refresh an existing cluster
+   (`listClusterUserCredential`): fixed with the Cluster User Role, and the
+   safety net destroys without refresh.
+4. `Deny-Priv-Esc-AKS` blocked `az aks command invoke`: fixed by excluding the
+   AKS-managed `aks-command` namespace.
+5. One 2-vCPU node can't hold the system pods plus Gatekeeper, Cilium and
+   Flux, so interactive use needs two nodes or a larger one. Left as is:
+   running workloads was out of scope.
+6. GitHub skipped one scheduled safety-net run: scheduled workflows are
+   best-effort, hence a check every 8 hours.
+
+Closing: the exemption `aks-dev-phase3` was removed once the cluster was
+gone, rather than left open until it expired. While it existed, anyone with
+rights in dev could have created clusters and public IPs outside Terraform.
+The cluster code stays in `landingzones/dev/aks`; repeating the test starts
+with a governance pull request that adds the exemption back (see
+`platform/governance/exemptions.tf`). Dev cost for the whole phase: about
+27 kr.
