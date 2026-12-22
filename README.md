@@ -90,18 +90,18 @@ an expiry date, added and removed in pull requests.
 
 ```mermaid
 flowchart TB
-  root["Tenant Root Group"] --> alz["alz<br/><i>Enforce-Locations, Enforce-RG-Locations,<br/>Deny-Costly-Resources, Require-RG-Tags,<br/>Deploy-Diag-Lite</i>"]
-  alz --> platform["platform"]
-  alz --> lz["landingzones"]
-  alz --> sandbox["sandbox<br/>Azure subscription 1"]
-  alz --> decom["decommissioned"]
-  platform --> mgmt["management<br/>sub-platform-management-001"]
-  platform --> conn["connectivity<br/>sub-platform-connectivity-001"]
-  platform --> ident["identity"]
-  lz --> corp["corp<br/><i>no public endpoints</i>"]
-  lz --> online["online"]
-  corp --> dev["sub-lz-corp-dev-001"]
-  corp --> prod["sub-lz-corp-prod-001"]
+  tenant["Tenant Root Group"] --> mg_alz["alz: Enforce-Locations, Enforce-RG-Locations,<br/>Deny-Costly-Resources, Require-RG-Tags, Deploy-Diag-Lite"]
+  mg_alz --> mg_platform["platform"]
+  mg_alz --> mg_lz["landingzones"]
+  mg_alz --> mg_sandbox["sandbox<br/>Azure subscription 1"]
+  mg_alz --> mg_decom["decommissioned"]
+  mg_platform --> mg_mgmt["management<br/>sub-platform-management-001"]
+  mg_platform --> mg_conn["connectivity<br/>sub-platform-connectivity-001"]
+  mg_platform --> mg_ident["identity"]
+  mg_lz --> mg_corp["corp (no public endpoints)"]
+  mg_lz --> mg_online["online"]
+  mg_corp --> sub_dev["sub-lz-corp-dev-001"]
+  mg_corp --> sub_prod["sub-lz-corp-prod-001"]
 ```
 
 ## Network
@@ -118,8 +118,8 @@ public IPs (blocked by policy). Every subnet has its own NSG with an explicit
 
 ```mermaid
 flowchart LR
-  dev["vnet-dev-swc<br/>10.20.0.0/20<br/><i>sub-lz-corp-dev-001</i>"] <--> hub["vnet-hub-swc<br/>10.10.0.0/22<br/><i>sub-platform-connectivity-001</i>"]
-  hub <--> prod["vnet-prod-swc<br/>10.30.0.0/20<br/><i>sub-lz-corp-prod-001</i>"]
+  vnet_dev["vnet-dev-swc<br/>10.20.0.0/20<br/>sub-lz-corp-dev-001"] <-->|peering| vnet_hub["vnet-hub-swc<br/>10.10.0.0/22<br/>sub-platform-connectivity-001"]
+  vnet_hub <-->|peering| vnet_prod["vnet-prod-swc<br/>10.30.0.0/20<br/>sub-lz-corp-prod-001"]
 ```
 
 Each spoke peers with the hub in both directions (`modules/spoke-network`);
