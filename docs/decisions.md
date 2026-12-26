@@ -446,6 +446,11 @@ behind it: the request file is the contract.
 - **No access role yet.** Giving the team Contributor on its resource group
   would need Contributor on the dev identity's delegation allow-list, which
   can't be limited to these resource groups; that is a separate decision.
+- **Every request ends.** The daily `request-expiry` workflow opens a removal
+  pull request for each request past its end date, and reminds the requester
+  on their issue 7 days before. It only proposes: the removal still needs a
+  merge and Confirm & apply, and keeping a resource group longer is a
+  one-line pull request that moves `expires_on` (at most 90 days ahead).
 - **Removal keeps what teams added by hand.** The workspace's provider refuses
   to delete a resource group that still contains resources, so a removal
   fails visibly instead of deleting someone's work.
