@@ -46,6 +46,6 @@ body:
     attributes:
       label: End date
       description: YYYY-MM-DD, at most 90 days from today. The resource group is proposed for removal after it.
-      placeholder: 2027-02-28
+      placeholder: "2027-02-28"
     validations:
       required: true
