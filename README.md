@@ -14,12 +14,13 @@ bootstrap configuration.
 | `landingzones/dev/baseline` | lz-dev-baseline | lz_dev | Confirm |
 | `landingzones/dev/network` | lz-dev-network | lz_dev | Confirm |
 | `landingzones/dev/aks` | lz-dev-aks | lz_dev | Confirm (normally empty; [runbook](docs/runbooks/aks.md)) |
+| `landingzones/dev/requests` | lz-dev-requests | lz_dev | Confirm (one resource group per file in `requests/dev/`) |
 | `landingzones/prod/baseline` | lz-prod-baseline | lz_prod | Confirm |
 | `landingzones/prod/network` | lz-prod-network | lz_prod | Confirm |
 
 A merged change runs only in the workspaces it affects
 (`.github/hcp-workspaces.json`), in apply order:
-governance → management → connectivity → {dev, prod} baseline → network → dev AKS.
+governance → management → connectivity → {dev, prod} baseline → dev requests, network → dev AKS.
 
 ## How a change flows
 
@@ -155,6 +156,30 @@ coverage.
 `modules/platform-conventions` holds the names and IDs several workspaces need
 (region, central workspace ID), so no workspace reads another's state.
 
+## Self-service requests
+
+People who don't work in Git can request a resource group in the dev
+subscription through an issue form (**Issues → New issue → Request a
+resource group**). The `requests` workflow checks that the author is a
+collaborator, validates every field, writes a request file under
+`requests/dev/` and opens a pull request through the `azure-live-requests`
+GitHub App. From there the normal pipeline applies: checks, HCP plan, OPA,
+merge and Confirm & apply in the `lz-dev-requests` workspace.
+
+```mermaid
+flowchart LR
+  form["Issue form"] --> wf["requests workflow<br/>collaborators only, fields validated"]
+  wf --> pr["Pull request<br/>requests/dev/name.yaml"]
+  pr --> pipe["Checks, HCP plan, OPA"]
+  pipe --> apply["Merge, Confirm & apply"]
+  apply --> rg["rg-req-name-swc<br/>with a monthly budget"]
+```
+
+Each request is data only: name, team, purpose, budget (10, 20 or 50 kr) and
+an end date at most 90 days ahead. Removal uses a second form. The repository
+limits interactions to collaborators. Runbook:
+[docs/runbooks/requests.md](docs/runbooks/requests.md).
+
 ## Dev AKS cluster (on demand)
 
 `landingzones/dev/aks` describes a private AKS cluster in `snet-aks`. The
@@ -201,6 +226,7 @@ lib/                      ALZ library overrides (archetypes, policy assignments)
 policies/opa/             guardrails.rego + unit tests
 apps/dev/                 workloads Flux applies to the dev AKS cluster
 scripts/                  ruleset, drift-check, OPA gate, remediation and AKS safety-net helpers
-docs/decisions.md         why things are the way they are (decisions 1–21)
-docs/runbooks/            step-by-step procedures (AKS)
+docs/decisions.md         why things are the way they are (decisions 1–22)
+requests/dev/             self-service request files, one per resource group
+docs/runbooks/            step-by-step procedures (AKS, requests)
 ```

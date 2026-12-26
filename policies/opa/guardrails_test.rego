@@ -202,3 +202,17 @@ test_aks_managed_os_disk_denied if {
 	pool := [{"vm_size": "Standard_D2ads_v5", "node_count": 1, "auto_scaling_enabled": false, "os_disk_type": "Managed"}]
 	count(guardrails.deny) == 1 with input as plan_of([aks({"default_node_pool": pool})])
 }
+
+# --- 7. Self-service resource groups ---------------------------------------------
+request_rg(tags) := change("azurerm_resource_group", {"location": "swedencentral", "tags": tags})
+
+request_tags_good := {"env": "dev", "owner": "team-a", "phase": "self-service", "requested-by": "octocat", "expires-on": "2027-02-28", "request": "issue-42"}
+
+test_request_rg_allowed if {
+	count(guardrails.deny) == 0 with input as plan_of([request_rg(request_tags_good)])
+}
+
+test_request_rg_without_expiry_denied if {
+	tags := object.remove(request_tags_good, ["expires-on"])
+	count(guardrails.deny) == 1 with input as plan_of([request_rg(tags)])
+}

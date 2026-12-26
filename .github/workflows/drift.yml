@@ -31,7 +31,7 @@ jobs:
           HCP_ORG: ${{ vars.HCP_ORG }}
           WORKSPACES: >-
             plat-governance plat-management plat-connectivity
-            lz-dev-baseline lz-dev-network lz-prod-baseline lz-prod-network
+            lz-dev-baseline lz-dev-network lz-dev-requests lz-prod-baseline lz-prod-network
           REPORT: drift-report.md
         run: bash scripts/drift-check.sh
 
