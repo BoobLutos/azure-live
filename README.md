@@ -176,7 +176,9 @@ flowchart LR
 ```
 
 Each request is data only: name, team, purpose, budget (10, 20 or 50 kr) and
-an end date at most 90 days ahead. Removal uses a second form. The repository
+an end date at most 90 days ahead. Removal uses a second form, and the daily
+`request-expiry` workflow proposes removal for every request past its end
+date. The repository
 limits interactions to collaborators. Runbook:
 [docs/runbooks/requests.md](docs/runbooks/requests.md).
 

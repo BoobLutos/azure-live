@@ -23,6 +23,19 @@ Removal works the same way with **Remove a requested resource group**.
 3. A removal fails if the resource group still contains resources: check with
    the team, empty it, and run the apply again.
 
+## End dates
+
+Every day at 06:41 UTC, `request-expiry`:
+
+- comments on the request's issue 7 days before its end date;
+- opens a pull request "Expired: resource group <name>" once the date has
+  passed (one per request; an open one isn't duplicated).
+
+Merge and confirm it to remove the resource group, or close it and move
+`expires_on` in the request file in a pull request to keep it longer (at most
+90 days ahead of that change). Run it by hand with
+`gh workflow run request-expiry.yml`.
+
 ## One-time setup
 
 - GitHub App `azure-live-requests` (Contents, Pull requests and Issues: read
