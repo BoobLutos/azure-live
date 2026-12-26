@@ -1,0 +1,88 @@
+name: requests
+
+# Self-service front door: an issue from the "Request a resource group" or
+# "Remove a requested resource group" form becomes a pull request that changes
+# requests/dev/. That pull request then goes through the normal pipeline
+# (checks, HCP plan, OPA, merge, Confirm & apply). Decision 22.
+#
+# Security:
+# - Only collaborators: scripts/request-from-issue.py checks the issue author
+#   before it reads any field, and every field against a fixed pattern.
+# - The issue text never reaches a shell: the script reads it from the event
+#   file, and the PR text below contains no user input.
+# - The pull request is opened with the azure-live-requests GitHub App, so the
+#   required checks run on it (a GITHUB_TOKEN pull request wouldn't start
+#   them). The App can only write branches, pull requests and issue comments.
+# - Nothing merges or applies by itself.
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: requests
+  cancel-in-progress: false
+
+jobs:
+  request:
+    if: contains(github.event.issue.labels.*.name, 'request') || contains(github.event.issue.labels.*.name, 'removal')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Read and check the request
+        id: req
+        run: python3 -I scripts/request-from-issue.py
+
+      - name: Reject
+        if: steps.req.outputs.ok != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ github.event.issue.number }}
+          MESSAGE: ${{ steps.req.outputs.message }}
+        run: |
+          gh issue comment "$ISSUE" -R "$GITHUB_REPOSITORY" --body "$MESSAGE"
+          gh issue close "$ISSUE" -R "$GITHUB_REPOSITORY" --reason "not planned"
+
+      - name: App token
+        if: steps.req.outputs.ok == 'true'
+        id: app
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.REQUESTS_APP_ID }}
+          private-key: ${{ secrets.REQUESTS_APP_PRIVATE_KEY }}
+
+      - name: Open the pull request
+        if: steps.req.outputs.ok == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          ISSUE: ${{ github.event.issue.number }}
+          ACTION: ${{ steps.req.outputs.action }}
+          NAME: ${{ steps.req.outputs.name }}
+          BRANCH: ${{ steps.req.outputs.branch }}
+        run: |
+          set -euo pipefail
+          git config user.name "azure-live-requests[bot]"
+          git config user.email "azure-live-requests[bot]@users.noreply.github.com"
+          git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git checkout -b "$BRANCH"
+          git add -A requests/dev
+          if [ "$ACTION" = "create" ]; then
+            title="Request: resource group ${NAME}"
+            what="adds requests/dev/${NAME}.yaml; the lz-dev-requests plan shows the resource group and its budget"
+          else
+            title="Removal: resource group ${NAME}"
+            what="removes requests/dev/${NAME}.yaml; the lz-dev-requests plan shows what will be destroyed"
+          fi
+          git commit -m "${title} (#${ISSUE})"
+          git push origin "$BRANCH"
+          printf 'Closes #%s\n\nOpened by the requests workflow from issue #%s. This pull request %s.\n\nIt goes through the normal checks; the change reaches Azure only after a merge and Confirm & apply in HCP.\n' \
+            "$ISSUE" "$ISSUE" "$what" > /tmp/pr-body.md
+          pr=$(gh pr create -R "$GITHUB_REPOSITORY" --base main --head "$BRANCH" --title "$title" --body-file /tmp/pr-body.md)
+          gh issue comment "$ISSUE" -R "$GITHUB_REPOSITORY" --body "Thanks. A pull request is open: ${pr}. It needs the platform team's review and approval before anything is created or removed."

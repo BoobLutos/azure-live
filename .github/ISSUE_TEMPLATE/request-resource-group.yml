@@ -1,0 +1,51 @@
+name: Request a resource group
+description: A resource group in the dev subscription, with its own budget and an end date.
+title: "Request: resource group"
+labels: ["request"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Requests are accepted from repository collaborators only. A pull request is opened for
+        you; the resource group exists once the platform team has approved it.
+  - type: input
+    id: name
+    attributes:
+      label: Name
+      description: 3–24 characters, lowercase letters, digits and dashes. Becomes rg-req-<name>-swc.
+      placeholder: team-a-sandbox
+    validations:
+      required: true
+  - type: input
+    id: team
+    attributes:
+      label: Team
+      description: Lowercase letters, digits and dashes. Used as the owner tag.
+      placeholder: team-a
+    validations:
+      required: true
+  - type: textarea
+    id: purpose
+    attributes:
+      label: Purpose
+      description: One or two sentences, at most 200 characters.
+    validations:
+      required: true
+  - type: dropdown
+    id: budget
+    attributes:
+      label: Monthly budget (SEK)
+      options:
+        - "10"
+        - "20"
+        - "50"
+    validations:
+      required: true
+  - type: input
+    id: expires
+    attributes:
+      label: End date
+      description: YYYY-MM-DD, at most 90 days from today. The resource group is proposed for removal after it.
+      placeholder: 2027-02-28
+    validations:
+      required: true

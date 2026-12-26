@@ -412,3 +412,40 @@ The cluster code stays in `landingzones/dev/aks`; repeating the test starts
 with a governance pull request that adds the exemption back (see
 `platform/governance/exemptions.tf`). Dev cost for the whole phase: about
 27 kr.
+
+## 22. Self-service requests through GitHub issue forms
+
+People who don't work in Git request resources through an issue form; a
+workflow turns the issue into a pull request that changes a data file under
+`requests/dev/`, and the normal pipeline does the rest. The front door can
+later be replaced (Backstage, a service catalog) without touching anything
+behind it: the request file is the contract.
+
+- **Data, not code.** A request is a small YAML file (name, team, purpose,
+  budget, end date, who asked, issue number). The `lz-dev-requests`
+  workspace reads every file with `for_each`, and the
+  `request-resource-group` module decides what a request may create: a
+  tagged resource group and a monthly budget. Its preconditions repeat the
+  form's checks, because a file can also arrive in a hand-written pull
+  request.
+- **The repository is public, so the front door is guarded.** The workflow
+  checks the issue author's relationship to the repository before reading
+  any field and accepts only owners, members and collaborators; everyone
+  else's issue is closed with a comment. Repository interaction limits are
+  set to collaborators only as well (renewed every 6 months).
+- **Issue text is data, never code.** A Python script reads the issue from the
+  event file, checks each field against a fixed pattern or list, and writes
+  the request as JSON-quoted values. No issue text is placed in a shell
+  command or in the pull request's text.
+- **A GitHub App opens the pull request**, because a pull request opened with
+  the workflow's own token doesn't start the required checks. The App can
+  write only branches, pull requests and issue comments in this repository;
+  it has no Azure or HCP access.
+- **Nothing merges or applies by itself.** A request becomes a resource group
+  only after a merge and Confirm & apply, like every other change.
+- **No access role yet.** Giving the team Contributor on its resource group
+  would need Contributor on the dev identity's delegation allow-list, which
+  can't be limited to these resource groups; that is a separate decision.
+- **Removal keeps what teams added by hand.** The workspace's provider refuses
+  to delete a resource group that still contains resources, so a removal
+  fails visibly instead of deleting someone's work.

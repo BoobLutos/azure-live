@@ -218,3 +218,17 @@ deny contains msg if {
 	object.get(tags_of(rc.change.after), "purpose", "") != "aks-egress"
 	msg := sprintf("%s: public IPs are allowed only for AKS egress (tag purpose = \"aks-egress\").", [rc.address])
 }
+
+# --- 7. Self-service resource groups (decision 22) ------------------------------
+# A resource group made from a request carries who asked and when it ends, so
+# request-expiry can find it and costs can be traced to a person.
+request_tags := {"requested-by", "expires-on", "request"}
+
+deny contains msg if {
+	some rc in changes
+	rc.type == "azurerm_resource_group"
+	object.get(tags_of(rc.change.after), "phase", "") == "self-service"
+	some tag in request_tags
+	not tags_of(rc.change.after)[tag]
+	msg := sprintf("%s: self-service resource groups must carry the %v tag.", [rc.address, tag])
+}
