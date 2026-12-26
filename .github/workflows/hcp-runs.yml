@@ -47,7 +47,7 @@ jobs:
     outputs:
       workspaces: ${{ steps.find.outputs.workspaces }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -69,7 +69,7 @@ jobs:
       matrix:
         workspace: ${{ fromJSON(needs.affected.outputs.workspaces) }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       # The whole repo is uploaded (see .terraformignore); the workspace's
       # working directory selects the folder, so ../../modules resolves.
@@ -182,7 +182,7 @@ jobs:
       matrix:
         workspace: ${{ fromJSON(needs.affected.outputs.workspaces) }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       # Gate: the same code as a speculative plan must pass the OPA guardrails
       # before anything that can apply is created (dev applies automatically).
