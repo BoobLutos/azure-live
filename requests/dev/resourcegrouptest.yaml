@@ -1,8 +1,0 @@
-# Request from issue #40. Written by .github/workflows/requests.yml.
-name: "resourcegrouptest"
-team: "resourceteam"
-purpose: "Testing request of a resource group"
-budget_sek: 10
-expires_on: "2027-01-20"
-requested_by: "BoobLutos"
-issue: 40
