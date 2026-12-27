@@ -9,9 +9,12 @@ locals {
   team_ok    = can(regex("^[a-z][a-z0-9-]{1,30}$", var.request.team))
   budget_ok  = contains([10, 20, 50], var.request.budget_sek)
   expires_ok = can(regex("^\\d{4}-\\d{2}-\\d{2}$", var.request.expires_on)) && can(formatdate("YYYY", "${var.request.expires_on}T00:00:00Z"))
+
   # At most 90 days from the plan, so a request can't ask for a resource group
   # that lives for years. Expired requests are removed by request-expiry.
-  max_expiry = formatdate("YYYY-MM-DD", timeadd(plantimestamp(), "2160h"))
+  # Terraform compares only numbers with <=, so dates go through timecmp; try()
+  # turns an unparseable date into a failed check instead of an error.
+  expiry_in_range = try(timecmp("${var.request.expires_on}T00:00:00Z", timeadd(plantimestamp(), "2160h")) <= 0, false)
 
   # First day of the current month (budgets can't start in the past).
   budget_start_date = formatdate("YYYY-MM-01'T'00:00:00'Z'", plantimestamp())
@@ -41,7 +44,7 @@ resource "azurerm_resource_group" "this" {
       error_message = "Request ${var.request.name}: budget_sek must be 10, 20 or 50."
     }
     precondition {
-      condition     = local.expires_ok && var.request.expires_on <= local.max_expiry
+      condition     = local.expires_ok && local.expiry_in_range
       error_message = "Request ${var.request.name}: expires_on must be a date (YYYY-MM-DD) at most 90 days ahead."
     }
   }
