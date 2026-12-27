@@ -43,5 +43,9 @@ Merge and confirm it to remove the resource group, or close it and move
   `REQUESTS_APP_ID` and secret `REQUESTS_APP_PRIVATE_KEY`.
 - Repository **Settings → Moderation options → Interaction limits → Limit to
   repository collaborators**. The limit lasts at most 6 months: renew it.
-- Labels `request` and `removal` (the issue forms add them; GitHub creates
-  them the first time if they don't exist).
+- Labels `request` and `removal`. The issue forms attach them, but only if
+  they already exist; without them the `requests` workflow skips the issue.
+  ```bash
+  gh label create request --color 0E8A16 --description "Self-service request (issue form)"
+  gh label create removal --color B60205 --description "Self-service removal (issue form)"
+  ```
