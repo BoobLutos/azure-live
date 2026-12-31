@@ -53,7 +53,7 @@ jobs:
       - name: App token
         if: steps.req.outputs.ok == 'true'
         id: app
-        uses: actions/create-github-app-token@v2
+        uses: actions/create-github-app-token@v3
         with:
           app-id: ${{ vars.REQUESTS_APP_ID }}
           private-key: ${{ secrets.REQUESTS_APP_PRIVATE_KEY }}
